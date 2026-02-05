@@ -1,0 +1,19 @@
+{
+    "tools": [
+      {
+        "name": "WeatherTool",
+        "description": "Get current weather for a city",
+        "actions": [
+          { "name": "get_weather", "params": ["city"] }
+        ]
+      },
+      {
+        "name": "FileTool",
+        "description": "Read a text file from disk",
+        "actions": [
+          { "name": "read_file", "params": ["path"] }
+        ]
+      }
+    ]
+  }
+  
