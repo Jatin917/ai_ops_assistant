@@ -1,5 +1,6 @@
 import json
-from llm.client import call_llm
+import re
+from llm.client import call_llm, call_llm_async
 
 TOOL_MANIFEST = {
     "tools": [
@@ -12,9 +13,9 @@ TOOL_MANIFEST = {
         },
         {
             "name": "FileTool",
-            "description": "Read a text file from disk",
+            "description": "Read a file from disk by type: text (.txt, .json, .md, .py, .csv, etc.), PDF (extracts text), or get a description for images/binary. Path can be absolute or relative.",
             "actions": [
-                {"name": "read_file", "params": ["path"]}
+                {"name": "read_file", "params": ["path"], "optional_params": ["encoding"]}
             ]
         }
     ]
@@ -28,7 +29,7 @@ Convert a user task into a JSON execution plan.
 Rules:
 - Use ONLY provided tools
 - Do NOT execute anything
-- Output VALID JSON ONLY
+- Output VALID JSON ONLY. No markdown, no code fences, no extra text.
 - Each step must contain: tool, action, params
 - If required info is missing, output:
   {
@@ -44,6 +45,24 @@ Rules:
 Available tools:
 """
 
+
+def _extract_json(text):
+    """Extract JSON from LLM output (handles markdown code blocks and extra text)."""
+    if not text or not text.strip():
+        raise ValueError("Empty LLM response")
+    text = text.strip()
+    # Strip ```json ... ``` or ``` ... ```
+    match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text)
+    if match:
+        text = match.group(1).strip()
+    # Find first { and last }
+    start = text.find("{")
+    end = text.rfind("}")
+    if start == -1 or end == -1 or end < start:
+        raise ValueError(f"No JSON object found in response: {text[:200]!r}")
+    return json.loads(text[start : end + 1])
+
+
 def create_plan(user_task):
     user_prompt = f"""
 User task:
@@ -53,4 +72,16 @@ Tool manifest:
 {json.dumps(TOOL_MANIFEST)}
 """
     output = call_llm(SYSTEM_PROMPT, user_prompt)
-    return json.loads(output)
+    return _extract_json(output)
+
+
+async def create_plan_async(user_task):
+    user_prompt = f"""
+User task:
+{user_task}
+
+Tool manifest:
+{json.dumps(TOOL_MANIFEST)}
+"""
+    output = await call_llm_async(SYSTEM_PROMPT, user_prompt)
+    return _extract_json(output)

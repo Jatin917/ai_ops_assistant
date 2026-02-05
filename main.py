@@ -1,11 +1,13 @@
-from agents.planner import create_plan
+import asyncio
+from agents.planner import create_plan_async
 from agents.executor import Executor
-from agents.verifier import verify
+from agents.verifier import verify_async
 
-def main():
+
+async def main():
     task = input("Enter task: ")
 
-    plan = create_plan(task)
+    plan = await create_plan_async(task)
 
     executor = Executor()
     result = executor.execute(plan)
@@ -14,7 +16,6 @@ def main():
         print(f"Missing input: {result['missing']}")
         user_value = input("Please provide the value: ")
 
-        # simple resume logic (inject value)
         step = plan["steps"][0]
         if step["missing"][0] == "path":
             plan["steps"] = [
@@ -26,8 +27,9 @@ def main():
             ]
         result = executor.execute(plan)
 
-    final_response = verify(task, result)
+    final_response = await verify_async(task, result)
     print("\nFinal Answer:\n", final_response)
 
+
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
