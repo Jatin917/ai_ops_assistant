@@ -69,3 +69,63 @@ def read_file(path: str, encoding: str | None = None) -> str:
         return _read_text(resolved, enc)
     except (UnicodeDecodeError, UnicodeError):
         return f"[Binary file: unknown type {suffix or '(no extension)'} — cannot read as text.]"
+
+
+def search_text(
+    text: str,
+    query: str,
+    case_sensitive: bool = False,
+    max_matches: int = 20,
+) -> dict:
+    """
+    Search for `query` inside `text`.
+
+    Returns:
+    - found: bool
+    - count: number of matches found (may be capped by max_matches for match list)
+    - matches: list of {line, start, end, snippet}
+    """
+    if text is None:
+        text = ""
+    if query is None or query == "":
+        return {
+            "found": False,
+            "count": 0,
+            "matches": [],
+            "message": "Empty query.",
+        }
+
+    haystack = text if case_sensitive else text.lower()
+    needle = query if case_sensitive else query.lower()
+
+    matches: list[dict] = []
+    count = 0
+
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        search_line = line if case_sensitive else line.lower()
+        start_idx = 0
+        while True:
+            idx = search_line.find(needle, start_idx)
+            if idx == -1:
+                break
+            count += 1
+            if len(matches) < max_matches:
+                end = idx + len(query)
+                snippet = line[max(0, idx - 40) : min(len(line), end + 40)]
+                matches.append(
+                    {
+                        "line": line_no,
+                        "start": idx,
+                        "end": end,
+                        "snippet": snippet,
+                    }
+                )
+            start_idx = idx + max(1, len(needle))
+
+    found = count > 0
+    return {
+        "found": found,
+        "count": count,
+        "matches": matches,
+        "message": f"Found {count} match(es)." if found else "No matches found.",
+    }
