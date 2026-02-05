@@ -8,9 +8,10 @@ async def main():
     task = input("Enter task: ")
 
     plan = await create_plan_async(task)
+    print("plan", plan)
 
     executor = Executor()
-    result = executor.execute(plan)
+    result = await executor.execute(plan)
 
     if result["status"] == "waiting_for_user":
         print(f"Missing input: {result['missing']}")
@@ -25,7 +26,7 @@ async def main():
                     "params": {"path": user_value}
                 }
             ]
-        result = executor.execute(plan)
+        result = await executor.execute(plan)
 
     final_response = await verify_async(task, result)
     print("\nFinal Answer:\n", final_response)

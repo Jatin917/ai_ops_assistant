@@ -1,4 +1,4 @@
 google-generativeai
-requests
+httpx
 python-dotenv
 pypdf

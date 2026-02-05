@@ -1,14 +1,18 @@
-import requests
 import os
+import httpx
 
-def get_weather(city):
+WEATHER_URL = "https://api.openweathermap.org/data/2.5/weather"
+
+
+async def get_weather(city: str) -> dict:
     api_key = os.getenv("WEATHER_API_KEY")
-    url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={api_key}&units=metric"
-    res = requests.get(url)
-    data = res.json()
-
+    params = {"q": city, "appid": api_key, "units": "metric"}
+    async with httpx.AsyncClient() as client:
+        res = await client.get(WEATHER_URL, params=params)
+        res.raise_for_status()
+        data = res.json()
     return {
         "city": city,
         "temperature": data["main"]["temp"],
-        "condition": data["weather"][0]["description"]
+        "condition": data["weather"][0]["description"],
     }
