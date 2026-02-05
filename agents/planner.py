@@ -17,6 +17,20 @@ TOOL_MANIFEST = {
             "actions": [
                 {"name": "read_file", "params": ["path"], "optional_params": ["encoding"]}
             ]
+        },
+        {
+            "name": "GitHubTool",
+            "description": "Search GitHub repositories. Returns repos with name, stars, description, language.",
+            "actions": [
+                {"name": "search_repositories", "params": ["query"], "optional_params": ["sort", "per_page"]}
+            ]
+        },
+        {
+            "name": "NewsTool",
+            "description": "Fetch latest news headlines by topic (e.g. technology, sports, or a keyword).",
+            "actions": [
+                {"name": "get_headlines", "params": ["topic"], "optional_params": ["limit"]}
+            ]
         }
     ]
 }
